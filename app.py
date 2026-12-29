@@ -7,30 +7,26 @@ import requests
 
 app = Flask(__name__)
 
-# كلمة سر لحماية الـ API بتاعك في النشر
 API_SECRET = os.environ.get("API_SECRET", "my-secret-123")
-
-# قفل لتنظيم الطلبات ومنع انهيار الرامات لو كذا مستخدم بعتوا في نفس الثانية
 model_lock = threading.Lock()
 
-# 1. إعدادات نموذج Qwen 2.5 1.5B بصيغة Q3_K_M (الموجودة رسمياً وبتتكلم عربي سليم)
-MODEL_PATH = "qwen2.5-1.5b-instruct-q3_k_m.gguf"
+# 1. نموذج Llama 3.2 1B مضغوط Q3_K_M (حجمه ~550 ميجا فقط - خفيف وسريع جداً)
+MODEL_PATH = "Llama-3.2-1B-Instruct-Q3_K_M.gguf"
 base = "https://huggingface.co"
-repo = "/Qwen/Qwen2.5-1.5B-Instruct-GGUF"
-file_path = "/resolve/main/qwen2.5-1.5b-instruct-q3_k_m.gguf"
+repo = "/bartowski/Llama-3.2-1B-Instruct-GGUF"
+file_path = "/resolve/main/Llama-3.2-1B-Instruct-Q3_K_M.gguf"
 MODEL_URL = base + repo + file_path
 
-# حذف أي ملفات نماذج قديمة لتوفير المساحة
+# حذف أي ملفات نماذج قديمة لتفريغ الرامات والهارد
 for f_name in os.listdir("."):
   if f_name.endswith(".gguf") and f_name != MODEL_PATH:
     os.remove(f_name)
 
-# التأكد من اكتمال التحميل
-if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 700_000_000:
+if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 500_000_000:
   os.remove(MODEL_PATH)
 
 if not os.path.exists(MODEL_PATH):
-  print("جاري تحميل نموذج Qwen 1.5B (Q3_K_M)...")
+  print("جاري تحميل النموذج الخفيف Llama 3.2 1B...")
   with requests.get(MODEL_URL, stream=True, allow_redirects=True) as r:
     r.raise_for_status()
     with open(MODEL_PATH, "wb") as f:
@@ -39,24 +35,22 @@ if not os.path.exists(MODEL_PATH):
           f.write(chunk)
   print("تم التحميل بنجاح!")
 
-# 2. تشغيل النموذج في الذاكرة بأقل استهلاك رام وأقصى سرعة
+# 2. تشغيل بأخف إعدادات ممكنة على المعالج والرامات
 llm = Llama(
     model_path=MODEL_PATH,
-    n_ctx=512,
-    n_batch=512,  # تسريع معالجة المدخلات
-    n_threads=1,  # نواة واحدة صافية بدون تشتيت
+    n_ctx=256,  # ذاكرة صغيرة لسرعة فائقة وتوفير الرام
+    n_batch=256,  # معالجة سريعة للسؤال
+    n_threads=1,  # نواة صافية بدون تشتيت
     verbose=False,
 )
 
-
-# واجهة للتجربة والاختبار بالزر
 HTML_PAGE = """
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مساعد الذكاء الاصطناعي المحلي</title>
+    <title>مساعد الذكاء الاصطناعي الخفيف</title>
     <style>
         body { font-family: Arial, sans-serif; background: #f4f4f9; display: flex; justify-content: center; padding: 20px; }
         .chat-box { width: 100%; max-width: 600px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
@@ -69,11 +63,11 @@ HTML_PAGE = """
 </head>
 <body>
     <div class="chat-box">
-        <h3>اختبار السيرفر المحلي (Qwen 1.5B - Q3_K_M)</h3>
-        <input type="password" id="apiKey" placeholder="اكتب كلمة السر (API_SECRET) للتجربة..." value="my-secret-123">
-        <textarea id="prompt" placeholder="اكتب سؤالك باختصار هنا..."></textarea>
+        <h3>اختبار السيرفر الخفيف (Llama 3.2 1B)</h3>
+        <input type="password" id="apiKey" value="my-secret-123">
+        <textarea id="prompt" placeholder="اكتب سؤالك باختصار..."></textarea>
         <button id="sendBtn" onclick="sendMessage()">إرسال والرد</button>
-        <div class="reply" id="replyBox">الرد هيظهر هنا كلمة بكلمة...</div>
+        <div class="reply" id="replyBox">الرد هيظهر هنا بسرعة...</div>
     </div>
 
     <script>
@@ -98,19 +92,14 @@ HTML_PAGE = """
                     },
                     body: JSON.stringify({
                         messages: [
-                            { role: "system", content: "أنت مساعد ذكي، أجب باللغة العربية الفصحى البسيطة وباختصار شديد." },
+                            { role: "system", content: "أجب بالعربية الفصحى باختصار شديد في سطرين فقط." },
                             { role: "user", content: promptText }
                         ],
-                        max_tokens: 200,
+                        max_tokens: 120,
                         temperature: 0.3,
                         stream: true
                     })
                 });
-
-                if (response.status === 401) {
-                    replyBox.innerText = "خطأ: كلمة السر غير صحيحة!";
-                    return;
-                }
 
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder("utf-8");
@@ -154,7 +143,7 @@ def chat():
 
   data = request.json
   messages = data.get("messages", [])
-  max_tokens = min(data.get("max_tokens", 200), 300)
+  max_tokens = min(data.get("max_tokens", 120), 150)  # سقف خفيف لسرعة الرد
   temperature = data.get("temperature", 0.3)
   stream = data.get("stream", False)
 
