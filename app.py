@@ -6,14 +6,19 @@ import requests
 app = Flask(__name__)
 
 # 1. تعريف اسم الملف وتجميع الرابط المباشر الصحيح بالكامل
-MODEL_PATH = "qwen2.5-0.5b-instruct-q2_k.gguf"
+# 1. تحميل نموذج 1.5B المضغوط (حجمه ~750 ميجا فقط - توازن مثالي بين الذكاء والمساحة)
+MODEL_PATH = "qwen2.5-1.5b-instruct-q3_k_m.gguf"
 base = "https://huggingface.co"
-repo = "/Qwen/Qwen2.5-0.5B-Instruct-GGUF"
-file_path = "/resolve/main/qwen2.5-0.5b-instruct-q2_k.gguf"
+repo = "/Qwen/Qwen2.5-1.5B-Instruct-GGUF"
+file_path = "/resolve/main/qwen2.5-1.5b-instruct-q3_k_m.gguf"
 MODEL_URL = base + repo + file_path
 
-# حذف الملف القديم لو كان تالف أو حجمه صغير
-if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 10_000_000:
+# حذف أي ملفات نماذج قديمة (زي الـ 0.5B أو الـ 3B) لتفريغ المساحة فوراً
+for old_file in os.listdir("."):
+  if old_file.endswith(".gguf") and old_file != MODEL_PATH:
+    os.remove(old_file)
+
+if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 700_000_000:
   os.remove(MODEL_PATH)
 
 # تحميل النموذج الفعلي
