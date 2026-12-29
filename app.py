@@ -43,11 +43,11 @@ if not os.path.exists(MODEL_PATH):
 llm = Llama(
     model_path=MODEL_PATH,
     n_ctx=512,
-    n_threads=2,
-    n_threads_batch=2,
-    flash_attn=True,
+    n_batch=512,  # تسريع معالجة المدخلات
+    n_threads=1,  # نواة واحدة صافية بدون تشتيت
     verbose=False,
 )
+
 
 # واجهة للتجربة والاختبار بالزر
 HTML_PAGE = """
