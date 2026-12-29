@@ -7,11 +7,12 @@ import requests
 app = Flask(__name__)
 
 # 1. إعدادات نموذج 1.5B المضغوط
-MODEL_PATH = "qwen2.5-1.5b-instruct-q3_k_m.gguf"
+MODEL_PATH = "qwen2.5-0.5b-instruct-q4_k_m.gguf"
 base = "https://huggingface.co"
-repo = "/Qwen/Qwen2.5-1.5B-Instruct-GGUF"
-file_path = "/resolve/main/qwen2.5-1.5b-instruct-q3_k_m.gguf"
+repo = "/Qwen/Qwen2.5-0.5B-Instruct-GGUF"
+file_path = "/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf"
 MODEL_URL = base + repo + file_path
+
 
 for old_file in os.listdir("."):
   if old_file.endswith(".gguf") and old_file != MODEL_PATH:
