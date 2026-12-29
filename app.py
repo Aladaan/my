@@ -5,15 +5,18 @@ import requests
 
 app = Flask(__name__)
 
-# الرابط المباشر الصحيح لملف النموذج (بدون مكتبة huggingface_hub)
+# 1. تعريف اسم الملف وتجميع الرابط المباشر الصحيح بالكامل
+MODEL_PATH = "qwen2.5-0.5b-instruct-q2_k.gguf"
 base = "https://huggingface.co"
-path = "/resolve/main/qwen2.5-0.5b-instruct-q2_k.gguf"
-MODEL_URL = base + path
+repo = "/Qwen/Qwen2.5-0.5B-Instruct-GGUF"
+file_path = "/resolve/main/qwen2.5-0.5b-instruct-q2_k.gguf"
+MODEL_URL = base + repo + file_path
 
-# التأكد من حذف الملف التالف القديم لو حجمه صغير (أقل من 10 ميجا)
+# حذف الملف القديم لو كان تالف أو حجمه صغير
 if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 10_000_000:
   os.remove(MODEL_PATH)
 
+# تحميل النموذج الفعلي
 if not os.path.exists(MODEL_PATH):
   print("جاري تحميل النموذج...")
   with requests.get(MODEL_URL, stream=True, allow_redirects=True) as r:
@@ -24,9 +27,10 @@ if not os.path.exists(MODEL_PATH):
           f.write(chunk)
   print("تم تحميل النموذج بنجاح!")
 
-# تشغيل النموذج في الذاكرة
+# 2. تشغيل النموذج في الذاكرة
 llm = Llama(model_path=MODEL_PATH, n_ctx=1024, n_threads=2, verbose=False)
 
+# واجهة الويب المدمجة (تحتوي على خانة إدخال وزر للرد)
 HTML_PAGE = """
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
