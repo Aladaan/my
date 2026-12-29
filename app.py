@@ -11,10 +11,11 @@ API_SECRET = os.environ.get("API_SECRET", "my-secret-123")
 model_lock = threading.Lock()
 
 # 1. نموذج Llama 3.2 1B مضغوط Q3_K_M (حجمه ~550 ميجا فقط - خفيف وسريع جداً)
-MODEL_PATH = "Llama-3.2-1B-Instruct-Q3_K_M.gguf"
+# 1. نموذج Llama 3.2 1B مضغوط Q3_K_L (موجود رسمياً وحجمه ~600 ميجا فقط)
+MODEL_PATH = "Llama-3.2-1B-Instruct-Q3_K_L.gguf"
 base = "https://huggingface.co"
 repo = "/bartowski/Llama-3.2-1B-Instruct-GGUF"
-file_path = "/resolve/main/Llama-3.2-1B-Instruct-Q3_K_M.gguf"
+file_path = "/resolve/main/Llama-3.2-1B-Instruct-Q3_K_L.gguf"
 MODEL_URL = base + repo + file_path
 
 # حذف أي ملفات نماذج قديمة لتفريغ الرامات والهارد
@@ -22,7 +23,7 @@ for f_name in os.listdir("."):
   if f_name.endswith(".gguf") and f_name != MODEL_PATH:
     os.remove(f_name)
 
-if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 500_000_000:
+if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 550_000_000:
   os.remove(MODEL_PATH)
 
 if not os.path.exists(MODEL_PATH):
