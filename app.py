@@ -7,30 +7,30 @@ import requests
 
 app = Flask(__name__)
 
-# كلمة سر لحماية الـ API بتاعك في النشر (تقدر تغيرها من Variables في Railway باسم API_SECRET)
+# كلمة سر لحماية الـ API بتاعك في النشر
 API_SECRET = os.environ.get("API_SECRET", "my-secret-123")
 
 # قفل لتنظيم الطلبات ومنع انهيار الرامات لو كذا مستخدم بعتوا في نفس الثانية
 model_lock = threading.Lock()
 
-# 1. إعدادات نموذج Qwen 2.5 1.5B المضغوط (حجمه ~650 ميجا ليعمل بأمان داخل 1 جيجا رام)
-MODEL_PATH = "qwen2.5-1.5b-instruct-q2_k.gguf"
+# 1. إعدادات نموذج Qwen 2.5 1.5B بصيغة Q3_K_S (حجمه ~730 ميجا - عربي سليم وداخل 1 جيجا رام)
+MODEL_PATH = "qwen2.5-1.5b-instruct-q3_k_s.gguf"
 base = "https://huggingface.co"
 repo = "/Qwen/Qwen2.5-1.5B-Instruct-GGUF"
-file_path = "/resolve/main/qwen2.5-1.5b-instruct-q2_k.gguf"
+file_path = "/resolve/main/qwen2.5-1.5b-instruct-q3_k_s.gguf"
 MODEL_URL = base + repo + file_path
 
-# تنظيف أي ملفات نماذج قديمة لتوفير مساحة الهارد
+# حذف أي ملفات نماذج قديمة (مثل نسخه Q2_K السابقة) لتوفير المساحة
 for f_name in os.listdir("."):
   if f_name.endswith(".gguf") and f_name != MODEL_PATH:
     os.remove(f_name)
 
 # التأكد من اكتمال التحميل
-if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 600_000_000:
+if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 680_000_000:
   os.remove(MODEL_PATH)
 
 if not os.path.exists(MODEL_PATH):
-  print("جاري تحميل النموذج المحلي للنشر...")
+  print("جاري تحميل نموذج Qwen 1.5B (Q3_K_S)...")
   with requests.get(MODEL_URL, stream=True, allow_redirects=True) as r:
     r.raise_for_status()
     with open(MODEL_PATH, "wb") as f:
@@ -39,7 +39,7 @@ if not os.path.exists(MODEL_PATH):
           f.write(chunk)
   print("تم التحميل بنجاح!")
 
-# 2. تشغيل النموذج بأقصى سرعة وأقل استهلاك رام
+# 2. تشغيل النموذج في الذاكرة
 llm = Llama(
     model_path=MODEL_PATH,
     n_ctx=512,
@@ -62,14 +62,14 @@ HTML_PAGE = """
         .chat-box { width: 100%; max-width: 600px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
         textarea { width: 100%; height: 80px; padding: 10px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; font-size: 16px; }
         input { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
-        button { width: 100%; padding: 12px; margin-top: 10px; background: #007bff; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        button { width: 100%; padding: 12px; margin-top: 10px; background: #28a745; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; }
         button:disabled { background: #999; }
         .reply { margin-top: 20px; padding: 15px; background: #e9ecef; border-radius: 5px; white-space: pre-wrap; min-height: 50px; line-height: 1.6; }
     </style>
 </head>
 <body>
     <div class="chat-box">
-        <h3>اختبار السيرفر المحلي (Qwen 1.5B)</h3>
+        <h3>اختبار السيرفر المحلي (Qwen 1.5B - Q3_K_S)</h3>
         <input type="password" id="apiKey" placeholder="اكتب كلمة السر (API_SECRET) للتجربة..." value="my-secret-123">
         <textarea id="prompt" placeholder="اكتب سؤالك باختصار هنا..."></textarea>
         <button id="sendBtn" onclick="sendMessage()">إرسال والرد</button>
@@ -98,11 +98,11 @@ HTML_PAGE = """
                     },
                     body: JSON.stringify({
                         messages: [
-                            { role: "system", content: "أنت مساعد ذكي، أجب بالعربية باختصار شديد ومباشر." },
+                            { role: "system", content: "أنت مساعد ذكي، أجب باللغة العربية الفصحى البسيطة وباختصار شديد." },
                             { role: "user", content: promptText }
                         ],
                         max_tokens: 200,
-                        temperature: 0.6,
+                        temperature: 0.3,
                         stream: true
                     })
                 });
@@ -148,7 +148,6 @@ def home():
 
 @app.route("/v1/chat/completions", methods=["POST"])
 def chat():
-  # التحقق من كلمة السر لحماية السيرفر في النشر
   auth = request.headers.get("Authorization", "")
   if auth != f"Bearer {API_SECRET}":
     return jsonify({"error": "غير مصرح بالوصول"}), 401
@@ -156,7 +155,7 @@ def chat():
   data = request.json
   messages = data.get("messages", [])
   max_tokens = min(data.get("max_tokens", 200), 300)
-  temperature = data.get("temperature", 0.6)
+  temperature = data.get("temperature", 0.3)
   stream = data.get("stream", False)
 
   if stream:
