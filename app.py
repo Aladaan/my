@@ -1,20 +1,26 @@
 import os
 from flask import Flask, jsonify, render_template_string, request
-from huggingface_hub import hf_hub_download
 from llama_cpp import Llama
+import requests
 
 app = Flask(__name__)
 
-# 1. تحميل النموذج الخفيف تلقائياً
-print("جاري تحميل النموذج...")
-model_path = hf_hub_download(
-    repo_id="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
-    filename="qwen2.5-0.5b-instruct-q2_k.gguf",
-    local_dir="./models",
-)
+# 1. تحميل النموذج الخفيف من رابط مباشر (ModelScope - سريع ومباشر بدون Hugging Face)
+MODEL_PATH = "qwen2.5-0.5b-instruct-q2_k.gguf"
+MODEL_URL = "https://modelscope.cn"
+
+if not os.path.exists(MODEL_PATH):
+  print("جاري تحميل النموذج...")
+  with requests.get(MODEL_URL, stream=True) as r:
+    r.raise_for_status()
+    with open(MODEL_PATH, "wb") as f:
+      for chunk in r.iter_content(chunk_size=8192):
+        if chunk:
+          f.write(chunk)
+  print("تم تحميل النموذج بنجاح!")
 
 # 2. تشغيل النموذج في الذاكرة
-llm = Llama(model_path=model_path, n_ctx=1024, n_threads=2, verbose=False)
+llm = Llama(model_path=MODEL_PATH, n_ctx=1024, n_threads=2, verbose=False)
 
 # واجهة الويب المدمجة (تحتوي على خانة إدخال وزر للرد)
 HTML_PAGE = """
@@ -80,13 +86,11 @@ HTML_PAGE = """
 """
 
 
-# الصفحة الرئيسية بالواجهة والزر
 @app.route("/", methods=["GET"])
 def home():
   return render_template_string(HTML_PAGE)
 
 
-# مسار الـ API للردود (يخدم الواجهة وأي تطبيق خارجي)
 @app.route("/v1/chat/completions", methods=["POST"])
 def chat():
   data = request.json
