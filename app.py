@@ -13,24 +13,24 @@ API_SECRET = os.environ.get("API_SECRET", "my-secret-123")
 # قفل لتنظيم الطلبات ومنع انهيار الرامات لو كذا مستخدم بعتوا في نفس الثانية
 model_lock = threading.Lock()
 
-# 1. إعدادات نموذج Qwen 2.5 1.5B بصيغة Q3_K_S (حجمه ~730 ميجا - عربي سليم وداخل 1 جيجا رام)
-MODEL_PATH = "qwen2.5-1.5b-instruct-q3_k_s.gguf"
+# 1. إعدادات نموذج Qwen 2.5 1.5B بصيغة Q3_K_M (الموجودة رسمياً وبتتكلم عربي سليم)
+MODEL_PATH = "qwen2.5-1.5b-instruct-q3_k_m.gguf"
 base = "https://huggingface.co"
 repo = "/Qwen/Qwen2.5-1.5B-Instruct-GGUF"
-file_path = "/resolve/main/qwen2.5-1.5b-instruct-q3_k_s.gguf"
+file_path = "/resolve/main/qwen2.5-1.5b-instruct-q3_k_m.gguf"
 MODEL_URL = base + repo + file_path
 
-# حذف أي ملفات نماذج قديمة (مثل نسخه Q2_K السابقة) لتوفير المساحة
+# حذف أي ملفات نماذج قديمة لتوفير المساحة
 for f_name in os.listdir("."):
   if f_name.endswith(".gguf") and f_name != MODEL_PATH:
     os.remove(f_name)
 
 # التأكد من اكتمال التحميل
-if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 680_000_000:
+if os.path.exists(MODEL_PATH) and os.path.getsize(MODEL_PATH) < 700_000_000:
   os.remove(MODEL_PATH)
 
 if not os.path.exists(MODEL_PATH):
-  print("جاري تحميل نموذج Qwen 1.5B (Q3_K_S)...")
+  print("جاري تحميل نموذج Qwen 1.5B (Q3_K_M)...")
   with requests.get(MODEL_URL, stream=True, allow_redirects=True) as r:
     r.raise_for_status()
     with open(MODEL_PATH, "wb") as f:
@@ -39,7 +39,7 @@ if not os.path.exists(MODEL_PATH):
           f.write(chunk)
   print("تم التحميل بنجاح!")
 
-# 2. تشغيل النموذج في الذاكرة
+# 2. تشغيل النموذج في الذاكرة بأقل استهلاك رام وأقصى سرعة
 llm = Llama(
     model_path=MODEL_PATH,
     n_ctx=512,
@@ -69,7 +69,7 @@ HTML_PAGE = """
 </head>
 <body>
     <div class="chat-box">
-        <h3>اختبار السيرفر المحلي (Qwen 1.5B - Q3_K_S)</h3>
+        <h3>اختبار السيرفر المحلي (Qwen 1.5B - Q3_K_M)</h3>
         <input type="password" id="apiKey" placeholder="اكتب كلمة السر (API_SECRET) للتجربة..." value="my-secret-123">
         <textarea id="prompt" placeholder="اكتب سؤالك باختصار هنا..."></textarea>
         <button id="sendBtn" onclick="sendMessage()">إرسال والرد</button>
